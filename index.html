@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ULLSWATER | UNIVERSAL MIRROR SYSTEM 2026</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root { --primary: #1a2a3a; --accent: #c0392b; --success: #27ae60; --bg: #f4f4f9; --warning: #e67e22; --bulk: #8e44ad; --load: #2c3e50; --trans: #2980b9; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); padding: 10px; color: #333; margin: 0; }
+        
+        .nav-header { max-width: 1100px; margin: 0 auto 10px auto; display: flex; gap: 5px; }
+        .nav-btn { padding: 12px 20px; border: none; border-radius: 8px 8px 0 0; cursor: pointer; background: #95a5a6; color: white; font-weight: bold; }
+        .nav-btn.active { background: var(--primary); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .form-container { max-width: 1100px; background: white; margin: auto; padding: 20px; border: 1px solid #000; box-shadow: 0 4px 15px rgba(0,0,0,0.1); position: relative; }
+        
+        .header { display: flex; flex-direction: column; border-bottom: 3px solid var(--primary); padding-bottom: 15px; margin-bottom: 20px; gap: 15px; }
+        #corpName { font-weight: 800; font-size: 22px; border: none; color: var(--primary); text-transform: uppercase; width: 100%; outline: none; }
+        #formType { font-size: 18px; font-weight: 700; border: none; color: var(--accent); background: transparent; cursor: pointer; outline: none; -webkit-appearance: none; }
+        
+        #qrcode-container { text-align: center; border: 2px solid #000; padding: 10px; background: #fff; width: fit-content; margin: 0 auto; }
+        .qr-label { font-size: 10px; font-weight: bold; margin-top: 8px; text-transform: uppercase; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; }
+        th, td { border: 1px solid #000; padding: 8px; font-size: 12px; vertical-align: top; overflow-wrap: break-word; }
+        .bg-blue { background-color: var(--primary) !important; color: white !important; font-weight: bold; -webkit-print-color-adjust: exact; }
+        .bg-grey { background-color: #f2f2f2 !important; font-weight: bold; -webkit-print-color-adjust: exact; }
+        
+        input, select, textarea { width: 100%; border: none; font-size: 14px; background: transparent; outline: none; padding: 4px; font-family: inherit; }
+        textarea { resize: none; overflow: hidden; line-height: 1.4; min-height: 40px; display: block; }
+
+        .voucher-only { display: none; }
+        .words-box { padding: 10px; background: #f9f9f9; font-weight: 800; border: 1px solid #000; margin-top: 5px; text-transform: uppercase; font-size: 11px; }
+
+        .signature-wrapper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 40px; }
+        .sig-box { text-align: center; }
+        .sig-line { border-top: 1.5px solid #000; margin-bottom: 5px; }
+        .sig-label { font-size: 9px; font-weight: bold; text-transform: uppercase; }
+
+        .no-print { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; padding: 15px; background: #eee; border-radius: 8px; }
+        button { padding: 12px 8px; cursor: pointer; border: none; color: white; font-weight: bold; border-radius: 4px; font-size: 10px; text-transform: uppercase; transition: opacity 0.2s; }
+        
+        @media (min-width: 768px) {
+            .header { flex-direction: row; justify-content: space-between; }
+            .no-print { grid-template-columns: repeat(6, 1fr); }
+        }
+
+        @media print {
+            .nav-header, .no-print, .action-col, .btn-add { display: none !important; }
+            body { background: white; padding: 0; }
+            .form-container { border: none; box-shadow: none; width: 100%; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="nav-header">
+    <button class="nav-btn active" onclick="showTab(event, 'form_view')">SYSTEM EDITOR</button>
+    <button class="nav-btn" onclick="showTab(event, 'ledger_view')">MASTER LEDGER</button>
+</div>
+
+<div id="form_view" class="tab-content active">
+    <div class="form-container">
+        <div class="header">
+            <div style="flex-grow: 1;">
+                <input type="text" id="corpName" value="ULLSWATER CORPORATION" oninput="saveData()">
+                <select id="formType" onchange="updateMode(); generateID(); saveData()">
+                    <option value="JOB ORDER">JOB ORDER FORM</option>
+                    <option value="PURCHASE ORDER">PURCHASE ORDER FORM</option>
+                    <option value="INVOICE">INVOICE FORM</option>
+                    <option value="CASH VOUCHER">CASH VOUCHER</option>
+                    <option value="TRANSMITTAL">TRANSMITTAL FORM</option>
+                </select>
+                <div style="margin-top: 15px;">
+                    <strong><span id="idLabel">JO NO</span>:</strong> 
+                    <input type="text" id="docNo" style="font-weight: bold; width: 220px; border-bottom: 1px solid #000;" oninput="saveData()">
+                </div>
+            </div>
+            <div id="qrcode-container">
+                <div id="qrcode"></div>
+                <div class="qr-label">FULL TRANSACTION MIRROR</div>
+            </div>
+        </div>
+
+        <table>
+            <tr>
+                <td width="50%"><strong>DATE:</strong> <input type="date" id="docDate" oninput="saveData()"></td>
+                <td width="50%"><strong><span id="refLabel">UNIT NO</span>:</strong> <input type="text" id="refNo" oninput="saveData()"></td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <strong id="descLabel">PROBLEM:</strong>
+                    <textarea id="description" oninput="autoExpand(this); saveData()"></textarea>
+                    <div id="amtWordsContainer" class="voucher-only">
+                        <div class="words-box" id="amtWords">ZERO PESOS ONLY</div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        <table id="mainTable">
+            <thead>
+                <tr class="bg-blue">
+                    <th width="15%" id="col1Label">SOURCE</th>
+                    <th width="35%" id="col2Label">DESCRIPTION</th>
+                    <th width="10%">QTY</th>
+                    <th width="10%">UOM</th>
+                    <th width="15%">PRICE</th>
+                    <th width="15%">TOTAL</th>
+                    <th class="action-col" width="35px"></th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+            <tfoot id="tableFoot">
+                <tr class="bg-grey">
+                    <td colspan="5" style="text-align: right;">GRAND TOTAL:</td>
+                    <td id="grandTotal" style="font-weight: bold;">0.00</td>
+                    <td class="action-col"></td>
+                </tr>
+            </tfoot>
+        </table>
+        
+        <button class="btn-add" style="background: #34495e; width: 100%; margin-top: 10px;" onclick="addRow()">+ ADD LINE ITEM</button>
+
+        <div class="signature-wrapper">
+            <div class="sig-box"><div class="sig-line"></div><div id="sigLeft" class="sig-label">Requested By</div></div>
+            <div class="sig-box"><div class="sig-line"></div><div id="sigMiddle" class="sig-label">Performed By</div></div>
+            <div class="sig-box"><div class="sig-line"></div><div id="sigRight" class="sig-label">Verified By</div></div>
+        </div>
+
+        <div class="no-print">
+            <button style="background: #2980b9;" onclick="window.print()">PRINT DOCUMENT</button>
+            <button style="background: var(--success);" onclick="postToLedger()">POST TO LEDGER</button>
+            <button style="background: var(--warning);" onclick="exportJSON()">SAVE JSON</button>
+            <button style="background: var(--load);" onclick="document.getElementById('loadSingle').click()">LOAD JSON</button>
+            <button style="background: var(--bulk);" onclick="document.getElementById('loadBulk').click()">BULK LOAD JSON</button>
+            <button style="background: var(--accent);" onclick="clearForm()">CLEAR FORM</button>
+            <input type="file" id="loadSingle" style="display:none" accept=".json" onchange="processSingle(event)">
+            <input type="file" id="loadBulk" style="display:none" accept=".json" multiple onchange="processBulk(event)">
+        </div>
+    </div>
+</div>
+
+<div id="ledger_view" class="tab-content">
+    <div class="form-container">
+        <h2 style="color: var(--primary); margin-top:0; border-bottom: 2px solid var(--primary);">MASTER LEDGER DATABASE</h2>
+        <table id="ledgerTable">
+            <thead>
+                <tr class="bg-blue">
+                    <th width="12%">Date</th>
+                    <th width="18%">Doc No</th>
+                    <th width="12%">Type</th>
+                    <th width="28%">Reference</th>
+                    <th width="15%">Value</th>
+                    <th class="action-col" width="15%">Action</th>
+                </tr>
+            </thead>
+            <tbody id="ledgerBody"></tbody>
+        </table>
+        <div class="no-print" style="grid-template-columns: repeat(4, 1fr);">
+            <button style="background: var(--success);" onclick="exportComprehensiveCSV()">EXPORT FULL CSV</button>
+            <button style="background: var(--warning);" onclick="exportLedgerJSON()">SAVE BACKUP DB</button>
+            <button style="background: var(--load);" onclick="document.getElementById('dbRestore').click()">LOAD BACKUP DB</button>
+            <button style="background: var(--accent);" onclick="clearLedger()">WIPE LEDGER</button>
+            <input type="file" id="dbRestore" style="display:none" accept=".json" onchange="restoreLedgerDatabase(event)">
+        </div>
+    </div>
+</div>
+
+<script>
+    let qrTimeout;
+    let ledgerRecords = JSON.parse(localStorage.getItem('ULLSWATER_MASTER_DB')) || [];
+
+    function showTab(evt, tabId) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        evt.currentTarget.classList.add('active');
+        if(tabId === 'ledger_view') renderLedger();
+    }
+
+    function addRow(src="", d="", q="", u="", p="") {
+        const tbody = document.getElementById('tableBody');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><textarea class="src" oninput="autoExpand(this); saveData()">${src}</textarea></td>
+            <td><textarea class="desc" oninput="autoExpand(this); saveData()">${d}</textarea></td>
+            <td><input type="number" class="qty" value="${q}" oninput="calculateTotals(); saveData()"></td>
+            <td><input type="text" class="uom" value="${u}" oninput="saveData()"></td>
+            <td><input type="number" step="0.01" class="price" value="${p}" oninput="calculateTotals(); saveData()"></td>
+            <td class="rowTotal" style="font-weight:bold;">0.00</td>
+            <td class="action-col"><button style="background:var(--accent); padding: 4px;" onclick="this.closest('tr').remove(); calculateTotals(); saveData()">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+        calculateTotals();
+        setTimeout(() => tr.querySelectorAll('textarea').forEach(autoExpand), 50);
+    }
+
+    function calculateTotals() {
+        let gt = 0;
+        document.querySelectorAll('#tableBody tr').forEach(tr => {
+            const qty = parseFloat(tr.querySelector('.qty').value) || 0;
+            const price = parseFloat(tr.querySelector('.price').value) || 0;
+            const rowTotal = qty * price;
+            tr.querySelector('.rowTotal').innerText = rowTotal.toFixed(2);
+            gt += rowTotal;
+        });
+        document.getElementById('grandTotal').innerText = gt.toLocaleString(undefined, {minimumFractionDigits: 2});
+        
+        if(document.getElementById('formType').value === "CASH VOUCHER") {
+            document.getElementById('amtWords').innerText = convertToWords(gt);
+        }
+        updateQRCode();
+    }
+
+    function convertToWords(num) {
+        if (num <= 0) return "ZERO PESOS ONLY";
+        const a = ['', 'one ', 'two ', 'three ', 'four ', 'five ', 'six ', 'seven ', 'eight ', 'nine ', 'ten ', 'eleven ', 'twelve ', 'thirteen ', 'fourteen ', 'fifteen ', 'sixteen ', 'seventeen ', 'eighteen ', 'nineteen '];
+        const b = ['', '', 'twenty ', 'thirty ', 'forty ', 'fifty ', 'sixty ', 'seventy ', 'eighty ', 'ninety '];
+        const g = (n) => {
+            let s = '';
+            if (n >= 100) { s += a[Math.floor(n / 100)] + 'hundred '; n %= 100; }
+            if (n >= 20) { s += b[Math.floor(n / 10)] + a[n % 10]; } else { s += a[n]; }
+            return s;
+        };
+        let r = '', w = Math.floor(num), c = Math.round((num - w) * 100);
+        if (w >= 1e6) { r += g(Math.floor(w / 1e6)) + 'million '; w %= 1e6; }
+        if (w >= 1e3) { r += g(Math.floor(w / 1e3)) + 'thousand '; w %= 1e3; }
+        r += g(w);
+        let res = r.trim() + (c > 0 ? " and " + c + "/100" : "");
+        return (res + " pesos only").toUpperCase();
+    }
+
+    function updateQRCode() {
+        clearTimeout(qrTimeout);
+        qrTimeout = setTimeout(() => {
+            let data = `ULLSWATER MIRROR\n${document.getElementById('formType').value}\nNO: ${document.getElementById('docNo').value}\nDATE: ${document.getElementById('docDate').value}\nREF: ${document.getElementById('refNo').value}\n\nITEMS:`;
+            document.querySelectorAll('#tableBody tr').forEach((tr, i) => {
+                const d = tr.querySelector('.desc').value;
+                if(d) data += `\n${i+1}. ${d} | ${tr.querySelector('.qty').value} ${tr.querySelector('.uom').value}`;
+            });
+            data += `\n\nTOTAL: ${document.getElementById('grandTotal').innerText}`;
+            const qrDiv = document.getElementById("qrcode");
+            qrDiv.innerHTML = "";
+            new QRCode(qrDiv, { text: data, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+        }, 800);
+    }
+
+    function postToLedger() {
+        const record = getFormData();
+        ledgerRecords.push(record);
+        localStorage.setItem('ULLSWATER_MASTER_DB', JSON.stringify(ledgerRecords));
+        alert("Transaction Recorded to Master Ledger.");
+    }
+
+    function getFormData() {
+        return {
+            corp: document.getElementById('corpName').value,
+            type: document.getElementById('formType').value,
+            docNo: document.getElementById('docNo').value,
+            date: document.getElementById('docDate').value,
+            refNo: document.getElementById('refNo').value,
+            desc: document.getElementById('description').value,
+            total: document.getElementById('grandTotal').innerText,
+            items: Array.from(document.querySelectorAll('#tableBody tr')).map(r => ({
+                s: r.querySelector('.src').value, d: r.querySelector('.desc').value,
+                q: r.querySelector('.qty').value, u: r.querySelector('.uom').value, p: r.querySelector('.price').value, t: r.querySelector('.rowTotal').innerText
+            }))
+        };
+    }
+
+    function renderLedger() {
+        const body = document.getElementById('ledgerBody');
+        body.innerHTML = ledgerRecords.map((r, i) => `
+            <tr>
+                <td>${r.date}</td>
+                <td><b>${r.docNo}</b></td>
+                <td>${r.type.substring(0,3).toUpperCase()}</td>
+                <td>${r.refNo}</td>
+                <td style="font-weight:bold; text-align:right;">${r.total}</td>
+                <td class="action-col">
+                    <button style="background:var(--load); padding:4px;" onclick="loadRecord(${i})">OPEN</button>
+                    <button style="background:var(--accent); padding:4px;" onclick="deleteRecord(${i})">DEL</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function updateMode() {
+        const mode = document.getElementById('formType').value;
+        const idLabel = document.getElementById('idLabel');
+        const refLabel = document.getElementById('refLabel');
+        const descLabel = document.getElementById('descLabel');
+        const sigLeft = document.getElementById('sigLeft');
+        const sigMiddle = document.getElementById('sigMiddle');
+        const sigRight = document.getElementById('sigRight');
+        const col1 = document.getElementById('col1Label');
+        const col2 = document.getElementById('col2Label');
+        const words = document.getElementById('amtWordsContainer');
+        const tfoot = document.getElementById('tableFoot');
+
+        // Defaults
+        words.style.display = "none";
+        tfoot.style.display = "table-footer-group";
+        col1.innerText = "SOURCE";
+        col2.innerText = "DESCRIPTION";
+
+        if (mode === "PURCHASE ORDER") {
+            idLabel.innerText = "PO NO";
+            refLabel.innerText = "VENDOR";
+            descLabel.innerText = "REMARKS:";
+            sigLeft.innerText = "Requested By";
+            sigMiddle.innerText = "Approved By";
+            sigRight.innerText = "Verified By";
+        } else if (mode === "INVOICE") {
+            idLabel.innerText = "INV NO";
+            refLabel.innerText = "BILL TO";
+            descLabel.innerText = "NOTES:";
+            sigLeft.innerText = "Prepared By";
+            sigMiddle.innerText = "Authorized By";
+            sigRight.innerText = "Received By";
+        } else if (mode === "CASH VOUCHER") {
+            idLabel.innerText = "CV NO";
+            refLabel.innerText = "PAY TO";
+            descLabel.innerText = "PARTICULARS:";
+            col1.innerText = "ACCOUNT";
+            col2.innerText = "EXPLANATION";
+            sigLeft.innerText = "Prepared By";
+            sigMiddle.innerText = "Approved By";
+            sigRight.innerText = "Received By";
+            words.style.display = "block";
+        } else if (mode === "TRANSMITTAL") {
+            idLabel.innerText = "TR NO";
+            refLabel.innerText = "RECIPIENT";
+            descLabel.innerText = "SUBJECT:";
+            col1.innerText = "ITEM/DOC NO";
+            col2.innerText = "DESCRIPTION/ACTION";
+            sigLeft.innerText = "Sent By";
+            sigMiddle.innerText = "Noted By";
+            sigRight.innerText = "Received By";
+            tfoot.style.display = "none";
+        } else {
+            idLabel.innerText = "JO NO";
+            refLabel.innerText = "UNIT NO";
+            descLabel.innerText = "PROBLEM:";
+            sigLeft.innerText = "Requested By";
+            sigMiddle.innerText = "Performed By";
+            sigRight.innerText = "Verified By";
+        }
+    }
+
+    function generateID() {
+        const type = document.getElementById('formType').value;
+        let prefix = type.split(' ').map(w => w[0]).join('');
+        if(type === "TRANSMITTAL") prefix = "TR";
+        const datePart = new Date().toISOString().slice(2,10).replace(/-/g, '');
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        document.getElementById('docNo').value = `${prefix}-${datePart}-${rand}`;
+    }
+
+    function autoExpand(el) { el.style.height = 'auto'; el.style.height = (el.scrollHeight) + 'px'; }
+    function saveData() { localStorage.setItem('ULLSWATER_EDITOR_TEMP', JSON.stringify(getFormData())); updateQRCode(); }
+    function clearForm() { if(confirm("Clear Editor?")) { localStorage.removeItem('ULLSWATER_EDITOR_TEMP'); location.reload(); } }
+    
+    function loadRecord(i) { fillForm(ledgerRecords[i]); showTab({currentTarget: document.querySelectorAll('.nav-btn')[0]}, 'form_view'); }
+    function deleteRecord(i) { if(confirm("Delete record?")) { ledgerRecords.splice(i, 1); localStorage.setItem('ULLSWATER_MASTER_DB', JSON.stringify(ledgerRecords)); renderLedger(); } }
+
+    function fillForm(data) {
+        document.getElementById('tableBody').innerHTML = "";
+        document.getElementById('corpName').value = data.corp || "ULLSWATER CORPORATION";
+        document.getElementById('formType').value = data.type || "JOB ORDER";
+        document.getElementById('docNo').value = data.docNo || "";
+        document.getElementById('docDate').value = data.date || "";
+        document.getElementById('refNo').value = data.refNo || "";
+        document.getElementById('description').value = data.desc || "";
+        if(data.items) data.items.forEach(it => addRow(it.s, it.d, it.q, it.u, it.p));
+        updateMode();
+        calculateTotals();
+    }
+
+    function exportJSON() {
+        const data = getFormData();
+        const blob = new Blob([JSON.stringify(data)], {type: 'application/json'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${data.docNo}.json`;
+        a.click();
+    }
+
+    function processSingle(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => { fillForm(JSON.parse(ev.target.result)); };
+        reader.readAsText(file);
+    }
+
+    async function processBulk(e) {
+        const files = e.target.files;
+        for (let file of files) {
+            const data = JSON.parse(await file.text());
+            ledgerRecords.push(data);
+        }
+        localStorage.setItem('ULLSWATER_MASTER_DB', JSON.stringify(ledgerRecords));
+        alert("Bulk Load Complete.");
+    }
+
+    /* --- UPDATED BACKUP & RESTORE FUNCTIONS --- */
+
+    function exportLedgerJSON() { 
+        if (ledgerRecords.length === 0) {
+            alert("Ledger is empty. Nothing to backup.");
+            return;
+        }
+        const blob = new Blob([JSON.stringify(ledgerRecords, null, 2)], {type: 'application/json'});
+        const a = document.createElement('a');
+        const stamp = new Date().toISOString().slice(0,10);
+        a.href = URL.createObjectURL(blob);
+        a.download = `ULLSWATER_MASTER_BACKUP_${stamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    function restoreLedgerDatabase(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const importedData = JSON.parse(e.target.result);
+                if (Array.isArray(importedData)) {
+                    if (confirm("REPLACE current ledger? (Cancel to APPEND)")) {
+                        ledgerRecords = importedData;
+                    } else {
+                        ledgerRecords = ledgerRecords.concat(importedData);
+                    }
+                    localStorage.setItem('ULLSWATER_MASTER_DB', JSON.stringify(ledgerRecords));
+                    renderLedger();
+                    alert("Database updated!");
+                } else {
+                    alert("Invalid file format.");
+                }
+            } catch (err) {
+                alert("Error: " + err.message);
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = ''; // Reset input
+    }
+
+    function exportComprehensiveCSV() {
+        if(ledgerRecords.length === 0) return;
+        let csv = "Date,DocNo,Type,Reference,Description,Total,Item_Source,Item_Desc,Qty,UOM,Price,RowTotal\n";
+        ledgerRecords.forEach(r => {
+            if(r.items && r.items.length > 0) {
+                r.items.forEach(it => {
+                    csv += `"${r.date}","${r.docNo}","${r.type}","${r.refNo}","${r.desc.replace(/\n/g,' ')}","${r.total}","${it.s}","${it.d}","${it.q}","${it.u}","${it.p}","${it.t}"\n`;
+                });
+            } else {
+                csv += `"${r.date}","${r.docNo}","${r.type}","${r.refNo}","${r.desc.replace(/\n/g,' ')}","${r.total}","","","","","",""\n`;
+            }
+        });
+        const blob = new Blob([csv], {type: 'text/csv'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `ULLSWATER_FULL_EXPORT.csv`;
+        a.click();
+    }
+
+    function clearLedger() { if(confirm("Wipe ledger?")) { ledgerRecords = []; localStorage.removeItem('ULLSWATER_MASTER_DB'); renderLedger(); } }
+
+    window.onload = () => {
+        const saved = JSON.parse(localStorage.getItem('ULLSWATER_EDITOR_TEMP'));
+        if(saved) fillForm(saved);
+        else { generateID(); document.getElementById('docDate').valueAsDate = new Date(); addRow(); }
+        updateMode();
+    };
+</script>
+</body>
+</html>
